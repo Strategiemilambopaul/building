@@ -1,5 +1,6 @@
 import { DEFAULT_CATEGORIES, type BudgetHistoryEntry, type BudgetState, type Category, type Expense } from '../types/budget'
 import { computeExpenseTotal, roundCurrency } from './calculations'
+import { DEFAULT_EXPENSES } from '../data/defaultExpenses'
 
 const STORAGE_KEY = 'milambo_budget_state_v1'
 const MAX_HISTORY_ITEMS = 100
@@ -13,8 +14,15 @@ const CATEGORY_ALIASES: Record<string, Category> = {
 
 const initialState: BudgetState = {
   initialBudget: DEFAULT_INITIAL_BUDGET,
-  expenses: [],
-  history: [],
+  expenses: DEFAULT_EXPENSES,
+  history: [
+    {
+      id: 'seed-history-initial',
+      type: 'expense-add',
+      message: 'Depenses par defaut chargees depuis le dossier data.',
+      createdAt: '2026-05-11T21:41:00+01:00',
+    },
+  ],
 }
 
 function isCategory(value: string): value is Category {
