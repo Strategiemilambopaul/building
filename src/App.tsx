@@ -82,7 +82,7 @@ function normalizePersonName(value: string): string {
 }
 
 function App() {
-  const { state, summary, setInitialBudget, addExpense, updateExpense, deleteExpense } = useBudget()
+  const { state, summary, setInitialBudget, addExpense, updateExpense, deleteExpense, resetToDefaultData } = useBudget()
   const [draftBudget, setDraftBudget] = useState(String(state.initialBudget || 21500000))
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null)
   const [filters, setFilters] = useState<ExpenseFilters>(defaultFilters)
@@ -141,6 +141,20 @@ function App() {
       return
     }
     setInitialBudget(Number(draftBudget))
+  }
+
+  const handleResetDefaultData = () => {
+    if (!canManage) {
+      return
+    }
+    const approved = window.confirm(
+      'Confirmer la reinitialisation? Les depenses actuelles seront remplacees par les donnees par defaut.',
+    )
+    if (!approved) {
+      return
+    }
+    resetToDefaultData()
+    setEditingExpense(null)
   }
 
   const handleLoginSubmit = (event: React.FormEvent) => {
@@ -231,7 +245,12 @@ function App() {
                 placeholder="Ex: 21500000"
               />
             </label>
-            <button type="submit">Mettre a jour</button>
+            <div className="budget-actions">
+              <button type="submit">Mettre a jour</button>
+              <button type="button" className="secondary" onClick={handleResetDefaultData}>
+                Reinitialiser donnees par defaut
+              </button>
+            </div>
           </form>
         ) : (
           <section className="panel budget-readonly">

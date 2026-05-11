@@ -2,13 +2,14 @@ import { createContext, useContext, useEffect, useMemo, useReducer } from 'react
 import type { ReactNode } from 'react'
 import type { BudgetHistoryEntry, BudgetState, Expense, ExpenseFormValues } from '../types/budget'
 import { computeBudgetSummary, computeExpenseTotal, roundCurrency } from '../utils/calculations'
-import { loadBudgetState, saveBudgetState } from '../utils/storage'
+import { createDefaultBudgetState, loadBudgetState, saveBudgetState } from '../utils/storage'
 
 type BudgetAction =
   | { type: 'set-initial-budget'; payload: number }
   | { type: 'add-expense'; payload: ExpenseFormValues }
   | { type: 'update-expense'; payload: { expenseId: string; values: ExpenseFormValues } }
   | { type: 'delete-expense'; payload: { expenseId: string } }
+  | { type: 'reset-default-data' }
 
 interface BudgetContextValue {
   state: BudgetState
@@ -17,6 +18,7 @@ interface BudgetContextValue {
   addExpense: (values: ExpenseFormValues) => void
   updateExpense: (expenseId: string, values: ExpenseFormValues) => void
   deleteExpense: (expenseId: string) => void
+  resetToDefaultData: () => void
 }
 
 const BudgetContext = createContext<BudgetContextValue | null>(null)
@@ -98,6 +100,17 @@ function budgetReducer(state: BudgetState, action: BudgetAction): BudgetState {
         history: [historyEntry, ...state.history].slice(0, MAX_HISTORY_ITEMS),
       }
     }
+    case 'reset-default-data': {
+      const baseState = createDefaultBudgetState()
+      const historyEntry = createHistory(
+        'expense-add',
+        'Reinitialisation admin: donnees par defaut rechargees.',
+      )
+      return {
+        ...baseState,
+        history: [historyEntry, ...baseState.history].slice(0, MAX_HISTORY_ITEMS),
+      }
+    }
     default:
       return state
   }
@@ -121,6 +134,7 @@ export function BudgetProvider({ children }: { children: ReactNode }) {
       updateExpense: (expenseId, values) =>
         dispatch({ type: 'update-expense', payload: { expenseId, values } }),
       deleteExpense: (expenseId) => dispatch({ type: 'delete-expense', payload: { expenseId } }),
+      resetToDefaultData: () => dispatch({ type: 'reset-default-data' }),
     }
   }, [state])
 

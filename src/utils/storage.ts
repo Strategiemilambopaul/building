@@ -12,18 +12,22 @@ const CATEGORY_ALIASES: Record<string, Category> = {
   'Mange macon': 'Repas macon',
 }
 
-const initialState: BudgetState = {
-  initialBudget: DEFAULT_INITIAL_BUDGET,
-  expenses: DEFAULT_EXPENSES,
-  history: [
-    {
-      id: 'seed-history-initial',
-      type: 'expense-add',
-      message: 'Depenses par defaut chargees depuis le dossier data.',
-      createdAt: '2026-05-11T21:41:00+01:00',
-    },
-  ],
+export function createDefaultBudgetState(): BudgetState {
+  return {
+    initialBudget: DEFAULT_INITIAL_BUDGET,
+    expenses: DEFAULT_EXPENSES.map((expense) => ({ ...expense })),
+    history: [
+      {
+        id: 'seed-history-initial',
+        type: 'expense-add',
+        message: 'Depenses par defaut chargees depuis le dossier data.',
+        createdAt: '2026-05-11T21:41:00+01:00',
+      },
+    ],
+  }
 }
+
+const initialState: BudgetState = createDefaultBudgetState()
 
 function isCategory(value: string): value is Category {
   return DEFAULT_CATEGORIES.includes(value as Category)
