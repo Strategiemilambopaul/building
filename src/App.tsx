@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import type { ChangeEvent } from 'react'
 import { BudgetAlert } from './components/BudgetAlert'
 import { BudgetSummary } from './components/BudgetSummary'
 import { CategoryBreakdown } from './components/CategoryBreakdown'
@@ -7,9 +8,10 @@ import { ExpensesTable } from './components/ExpensesTable'
 import { FiltersBar } from './components/FiltersBar'
 import { HistoryPanel } from './components/HistoryPanel'
 import { useBudget } from './context/BudgetContext'
-import type { Expense, ExpenseFilters, ExpenseFormValues } from './types/budget'
+import type { BudgetState, Expense, ExpenseFilters, ExpenseFormValues } from './types/budget'
 import { applyExpenseFilters } from './utils/calculations'
-import { exportExpensesToCsv, exportReportToPdfLikePrint } from './utils/export'
+import { exportBudgetStateToJson, exportExpensesToCsv, exportReportToPdfLikePrint } from './utils/export'
+import { normalizeBudgetState } from './utils/storage'
 
 const defaultFilters: ExpenseFilters = {
   search: '',
@@ -82,7 +84,8 @@ function normalizePersonName(value: string): string {
 }
 
 function App() {
-  const { state, summary, setInitialBudget, addExpense, updateExpense, deleteExpense, resetToDefaultData } = useBudget()
+  const { state, summary, setInitialBudget, addExpense, updateExpense, deleteExpense, resetToDefaultData, replaceState } =
+    useBudget()
   const [draftBudget, setDraftBudget] = useState(String(state.initialBudget || 21500000))
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null)
   const [filters, setFilters] = useState<ExpenseFilters>(defaultFilters)
@@ -93,6 +96,7 @@ function App() {
   const [loginPostNom, setLoginPostNom] = useState('')
   const [loginError, setLoginError] = useState('')
   const [backgroundIndex, setBackgroundIndex] = useState(0)
+  const importInputRef = useRef<HTMLInputElement | null>(null)
 
   const currentVisitor = useMemo(
     () =>
@@ -170,6 +174,42 @@ function App() {
     setCurrentVisitorName(matchedVisitor.name)
     setIsAuthenticated(true)
     setLoginError('')
+  }
+
+  const handleImportJsonClick = () => {
+    if (!canManage) {
+      return
+    }
+    importInputRef.current?.click()
+  }
+
+  const handleImportJsonChange = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file || !canManage) {
+      return
+    }
+
+    try {
+      const rawText = await file.text()
+      const parsed = JSON.parse(rawText) as unknown
+      let rawData: unknown = parsed
+      if (parsed && typeof parsed === 'object' && 'data' in (parsed as Record<string, unknown>)) {
+        rawData = (parsed as { data?: unknown }).data
+      }
+      const normalized = normalizeBudgetState((rawData ?? {}) as Partial<BudgetState>)
+      const approved = window.confirm(
+        "Importer ce fichier et remplacer les donnees actuelles ?",
+      )
+      if (!approved) {
+        return
+      }
+      replaceState(normalized)
+      setEditingExpense(null)
+      window.alert('Import JSON reussi.')
+    } catch {
+      window.alert('Fichier JSON invalide. Import annule.')
+    }
   }
 
   if (!isAuthenticated) {
@@ -377,6 +417,23 @@ function App() {
               >
                 Export PDF
               </button>
+              {canManage ? (
+                <>
+                  <button type="button" className="secondary" onClick={() => exportBudgetStateToJson(state)}>
+                    Export JSON
+                  </button>
+                  <button type="button" className="secondary" onClick={handleImportJsonClick}>
+                    Import JSON
+                  </button>
+                  <input
+                    ref={importInputRef}
+                    type="file"
+                    accept=".json,application/json"
+                    className="hidden-input"
+                    onChange={handleImportJsonChange}
+                  />
+                </>
+              ) : null}
             </div>
           </section>
         </div>

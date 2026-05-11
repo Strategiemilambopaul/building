@@ -1,4 +1,4 @@
-import type { Expense } from '../types/budget'
+import type { BudgetState, Expense } from '../types/budget'
 import { formatCurrency, formatDate } from './calculations'
 
 function escapeCsvCell(value: string): string {
@@ -116,4 +116,23 @@ export function exportReportToPdfLikePrint(
   reportWindow.document.close()
   reportWindow.focus()
   reportWindow.print()
+}
+
+export function exportBudgetStateToJson(state: BudgetState): void {
+  const payload = {
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    data: state,
+  }
+
+  const jsonContent = JSON.stringify(payload, null, 2)
+  const blob = new Blob([jsonContent], { type: 'application/json;charset=utf-8;' })
+  const url = window.URL.createObjectURL(blob)
+
+  const anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = `milambo-sauvegarde-${new Date().toISOString().slice(0, 10)}.json`
+  anchor.click()
+
+  window.URL.revokeObjectURL(url)
 }

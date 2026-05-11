@@ -10,6 +10,7 @@ type BudgetAction =
   | { type: 'update-expense'; payload: { expenseId: string; values: ExpenseFormValues } }
   | { type: 'delete-expense'; payload: { expenseId: string } }
   | { type: 'reset-default-data' }
+  | { type: 'replace-state'; payload: BudgetState }
 
 interface BudgetContextValue {
   state: BudgetState
@@ -19,6 +20,7 @@ interface BudgetContextValue {
   updateExpense: (expenseId: string, values: ExpenseFormValues) => void
   deleteExpense: (expenseId: string) => void
   resetToDefaultData: () => void
+  replaceState: (nextState: BudgetState) => void
 }
 
 const BudgetContext = createContext<BudgetContextValue | null>(null)
@@ -111,6 +113,13 @@ function budgetReducer(state: BudgetState, action: BudgetAction): BudgetState {
         history: [historyEntry, ...baseState.history].slice(0, MAX_HISTORY_ITEMS),
       }
     }
+    case 'replace-state': {
+      const historyEntry = createHistory('expense-add', 'Import JSON admin effectue.')
+      return {
+        ...action.payload,
+        history: [historyEntry, ...action.payload.history].slice(0, MAX_HISTORY_ITEMS),
+      }
+    }
     default:
       return state
   }
@@ -135,6 +144,7 @@ export function BudgetProvider({ children }: { children: ReactNode }) {
         dispatch({ type: 'update-expense', payload: { expenseId, values } }),
       deleteExpense: (expenseId) => dispatch({ type: 'delete-expense', payload: { expenseId } }),
       resetToDefaultData: () => dispatch({ type: 'reset-default-data' }),
+      replaceState: (nextState) => dispatch({ type: 'replace-state', payload: nextState }),
     }
   }, [state])
 

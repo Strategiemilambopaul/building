@@ -489,6 +489,10 @@ td {
   line-height: 1.5;
 }
 
+.hidden-input {
+  display: none;
+}
+
 @media (max-width: 1024px) {
   .hero-header {
     align-items: stretch;
